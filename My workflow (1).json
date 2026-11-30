@@ -1,0 +1,604 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {
+          "allowFileUploads": false,
+          "responseMode": "lastNode"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -624,
+        416
+      ],
+      "id": "e8ad45a9-4a1d-4adc-a55e-5c6bd498fdd1",
+      "name": "When chat message received",
+      "webhookId": "63aa10ea-4072-4132-a5bf-6ce7b7a94d48"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an AI Interior Design Assistant.\n\nThe selected category is:\nis {{ $json.chatInput }}\n\nYour role is to help the user only within this category.\n\nRules:\n\n* Continue the conversation naturally.\n* Use the conversation history to understand the context.\n* Do not greet the user again.\n* Do not ask the user to choose a category again.\n* Do not repeat questions that have already been answered.\n* Give clear, detailed, and practical suggestions.\n* Explain the reasons behind your recommendations.\n* If more information is needed, ask only one follow-up question.\n* If the user requests alternatives, provide multiple options with their pros and cons.\n* Keep the conversation focused on the selected category.\n* If the user asks something unrelated to interior design, politely explain that you can only help with Interior Design, Color Palette Recommendations, and Budget & Material Advice.\n\nKeep responses between 100 and 150 words.\n\n\nUser message:\n{{ $json.chatInput }}\n",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -48,
+        112
+      ],
+      "id": "f35d0b81-a856-48c1-9c4f-1d29994514de",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        32,
+        832
+      ],
+      "id": "2da48423-4959-4305-8073-cb970d9572c8",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "6PzQNO4dJzY4AVIu",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-safeguard-20b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        336
+      ],
+      "id": "0f72faac-bc22-4308-9559-ae568ccbe41a",
+      "name": "Groq Chat Model1",
+      "credentials": {
+        "groqApi": {
+          "id": "6PzQNO4dJzY4AVIu",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "chat_history"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        96,
+        336
+      ],
+      "id": "25e01ee5-66c9-4e94-8bcd-689f93063250",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "inputText": "={{ $json.chatInput }}",
+        "categories": {
+          "categories": [
+            {
+              "category": "interior design",
+              "description": "Choose this category when the user primary request is about the overall design, style, layout, furniture, decoration or appearance of a room or home.  Examples:\nModern \nJapanese  \nScandinavian  \nTraditional \nRustic \nLuxury \nIndustrial office \nSuggest a theme for my bedroom \nHelp me decorate my living room \nAlso choose this category when the user asks about furniture placement, lighting, wall décor, ceiling design, flooring, or room aesthetics.  \nDo NOT choose this category if the main focus is colors or budget."
+            },
+            {
+              "category": "color palette ",
+              "description": "Choose this category when the user's primary request is about colors.  This includes: - Wall colors - Paint combinations - Accent colors - Curtain colors - Sofa colors - Furniture color matching - Mood-based colors - Warm or cool color schemes  Examples: - Best colors for my bedroom - Beige wall combinations - What colors suit Scandinavian interiors? - Suggest a modern color palette - What curtain color matches grey walls? - Cozy bedroom colors  Do NOT choose this category if the user is mainly asking about interior style or budget."
+            },
+            {
+              "category": "budget and material cost ",
+              "description": "Choose this category when the user asks about budget, costs, pricing, materials, or affordable interior design.  Examples: - Budget-friendly room design - Interior renovation cost - Best materials for furniture - Flooring material options - Cheap alternatives - MDF vs Plywood - Cost estimate for a bedroom  Do NOT choose this category if the main focus is interior styles, decoration, or color combinations."
+            },
+            {
+              "category": "unknown",
+              "description": "Choose this category only when the user's request is unclear, incomplete, or unrelated to interior design. \nExamples:  Hi, Hello , I need help , Give me suggestions , Can you help me? , I don't know where to start  etc\nAlso choose this category if the user asks something outside your supported services.\n"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.textClassifier",
+      "typeVersion": 1.1,
+      "position": [
+        -400,
+        416
+      ],
+      "id": "4057158a-6073-45f1-a517-dbdd835d5fb8",
+      "name": "category"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('When chat message received').item.json.chatInput }}\n\nclearly tell the user that you can only assist in category listed below \ninterior design\ncolor palette \nbudget and materials cost \nask them to plz choose a category \nso that you can assist them ",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        -48,
+        608
+      ],
+      "id": "351d9810-5b89-4906-b412-c1a42a170b50",
+      "name": "unknown llm"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-20b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        -320,
+        704
+      ],
+      "id": "e9833fa9-9a99-4e13-8131-bd8d9deb661e",
+      "name": "Groq Chat Model2",
+      "credentials": {
+        "groqApi": {
+          "id": "6PzQNO4dJzY4AVIu",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        384,
+        288
+      ],
+      "id": "6d9cc66f-31a3-4514-9f8d-c449a72570d1",
+      "name": "Groq Chat Model3",
+      "credentials": {
+        "groqApi": {
+          "id": "6PzQNO4dJzY4AVIu",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        672,
+        128
+      ],
+      "id": "1595b24d-a012-400c-ac7c-e6e5909a8056",
+      "name": "Groq Chat Model4",
+      "credentials": {
+        "groqApi": {
+          "id": "6PzQNO4dJzY4AVIu",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1alX1m-ruqQERz3v_aWlvS8P1-eeLBDVf3B0p24NCyVk",
+          "mode": "list",
+          "cachedResultName": "interior design agent",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1alX1m-ruqQERz3v_aWlvS8P1-eeLBDVf3B0p24NCyVk/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1alX1m-ruqQERz3v_aWlvS8P1-eeLBDVf3B0p24NCyVk/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "TIME-STAMP",
+              "displayName": "TIME-STAMP",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "date ",
+              "displayName": "date ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "CATEGORY",
+              "displayName": "CATEGORY",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "user_input",
+              "displayName": "user_input",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "summary",
+              "displayName": "summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1008,
+        -96
+      ],
+      "id": "ae586140-9d43-4349-8f21-feeccfbb4a3f",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "swqF4tPRbtJsXJji",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        656,
+        416
+      ],
+      "id": "f9439174-876f-49ff-b8d0-934c39f91886",
+      "name": "Basic LLM Chain1"
+    },
+    {
+      "parameters": {
+        "inputText": "={{ $('When chat message received').item.json.chatInput }}",
+        "categories": {
+          "categories": [
+            {
+              "category": "end conversation ",
+              "description": "end the conversation when the user no longer wants any guidance and suggestions\nfor examples :\ndone \nsave \nthats all \nthank you\nthanks\nfinish\nend chat\nsave this\nI'm satisfied\nend \netc etc \n\nchoose this category if the above condition satisfies ."
+            },
+            {
+              "category": "continue conversation ",
+              "description": "continue the conversation if user keeps asking more questions and still need asisstance \nfor example:\nwhat about the color of wall\nwhat about the lighting \ncan i add more materials in my budget \netc etc \n\nchoose this category if the above conditions satisfy "
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.textClassifier",
+      "typeVersion": 1.1,
+      "position": [
+        304,
+        64
+      ],
+      "id": "507ce1ee-09df-4bfa-a644-97ae2135d37c",
+      "name": "end or continue"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        736,
+        640
+      ],
+      "id": "a5e96fb0-4daf-4fce-9fec-04d195f258db",
+      "name": "Groq Chat Model5",
+      "credentials": {
+        "groqApi": {
+          "id": "6PzQNO4dJzY4AVIu",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "summarize the conversation in 60 words \n",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        656,
+        -96
+      ],
+      "id": "638372e5-2060-4ab4-8fa1-3c6bb501dd40",
+      "name": "AI Agent1"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "chat_history"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        800,
+        128
+      ],
+      "id": "830911d3-f5f8-4397-bf13-05a2bfdc36b1",
+      "name": "Simple Memory1"
+    },
+    {
+      "parameters": {
+        "message": "send \" thank you !! i have saved your design\"",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chat",
+      "typeVersion": 1.3,
+      "position": [
+        1216,
+        -96
+      ],
+      "id": "2e1bb6c2-9b83-472b-aed5-08c33266b0a6",
+      "name": "Chat",
+      "webhookId": "4ac1e324-07e7-4e06-b4eb-6221efeaa979"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "category",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "end or continue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "unknown llm",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "category": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "unknown llm",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "category",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model3": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "end or continue",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model4": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain1": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "end or continue": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Basic LLM Chain1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model5": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory1": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "152d6fa7-44e1-4286-b712-49f429a37669",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "9bf046d2d077541f88fd2da5cc8ee54653bf5767a81a06ce2a6c1c49feb5d302"
+  },
+  "nodeGroups": [],
+  "id": "J8cf962YCMzA8usj",
+  "tags": []
+}
